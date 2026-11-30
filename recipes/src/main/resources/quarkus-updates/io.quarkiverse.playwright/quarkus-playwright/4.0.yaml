@@ -1,0 +1,16 @@
+#####
+# quarkus-playwright 4.0.0 is the release line for Quarkus 4.0 and is not managed by the platform BOM
+# https://github.com/quarkusio/quarkus-updates/issues/588
+#####
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.playwright.playwright40.UpdateAll
+displayName: Migrate quarkus-playwright to 4.0
+description: >-
+  quarkus-playwright 4.0.0 is the release built for Quarkus 4.0. The extension is not managed by the
+  Quarkus platform BOM, so its version is upgraded explicitly.
+recipeList:
+  - org.openrewrite.java.dependencies.UpgradeDependencyVersion:
+      groupId: io.quarkiverse.playwright
+      artifactId: quarkus-playwright
+      newVersion: 4.0.0
