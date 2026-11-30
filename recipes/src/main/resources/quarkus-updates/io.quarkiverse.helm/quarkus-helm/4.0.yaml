@@ -1,0 +1,16 @@
+#####
+# quarkus-helm 2.0.0 is the release targeting Quarkus 4.0 and is not managed by the platform BOM
+# https://github.com/quarkusio/quarkus-updates/issues/586
+#####
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.helm.helm20.UpdateAll
+displayName: Migrate quarkus-helm to 2.0
+description: >-
+  quarkus-helm 2.0.0 is the first release built for Quarkus 4.0. The extension is not managed by the
+  Quarkus platform BOM, so its version is upgraded explicitly.
+recipeList:
+  - org.openrewrite.java.dependencies.UpgradeDependencyVersion:
+      groupId: io.quarkiverse.helm
+      artifactId: quarkus-helm
+      newVersion: 2.0.0
