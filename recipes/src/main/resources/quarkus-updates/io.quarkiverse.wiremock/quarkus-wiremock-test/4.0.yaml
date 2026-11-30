@@ -1,0 +1,15 @@
+#####
+# quarkus-wiremock-test 2.0.0 is the release line for Quarkus 4.0 and is not managed by the platform BOM
+#####
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.wiremock.test.wiremock40.UpdateAll
+displayName: Migrate quarkus-wiremock-test to 2.0
+description: >-
+  quarkus-wiremock-test 2.0.0 is the release built for Quarkus 4.0. The artifact is not managed by the
+  Quarkus platform BOM, so its version is upgraded explicitly.
+recipeList:
+  - org.openrewrite.java.dependencies.UpgradeDependencyVersion:
+      groupId: io.quarkiverse.wiremock
+      artifactId: quarkus-wiremock-test
+      newVersion: 2.0.0
