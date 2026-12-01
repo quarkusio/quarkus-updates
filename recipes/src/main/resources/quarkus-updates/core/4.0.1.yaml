@@ -13,3 +13,33 @@ recipeList:
       oldGroupId: io.quarkus
       oldArtifactId: quarkus-test-spring
       newArtifactId: quarkus-spring-test
+
+#####
+# SmallRye Reactive Messaging 5: the in-memory connector is now the testing connector
+# https://github.com/quarkusio/quarkus-updates/issues/584
+#####
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus401.SmallRyeTestingConnector
+displayName: Migrate the SmallRye in-memory connector to the testing connector
+description: >-
+  SmallRye Reactive Messaging 5 renames the `smallrye-in-memory` connector to `smallrye-testing`
+  (`InMemoryConnector` becomes `TestingConnector`, `InMemorySource.send()` becomes `deliver()`).
+  Injection points using `@Any` are replaced with `@Connector("smallrye-testing")`.
+recipeList:
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: io.smallrye.reactive
+      oldArtifactId: smallrye-reactive-messaging-in-memory
+      newArtifactId: smallrye-reactive-messaging-testing
+  - org.openrewrite.quarkus.ChangeQuarkusPropertyValue:
+      propertyKey: mp\.messaging\.(incoming|outgoing)\..*\.connector
+      oldValue: smallrye-in-memory
+      newValue: smallrye-testing
+      changeAllProfiles: true
+  - io.quarkus.updates.core.quarkus40.ReplaceAnyWithConnectorQualifier
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: io.smallrye.reactive.messaging.memory.InMemorySource send(..)
+      newMethodName: deliver
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.smallrye.reactive.messaging.memory.InMemoryConnector
+      newFullyQualifiedTypeName: io.smallrye.reactive.messaging.memory.TestingConnector
