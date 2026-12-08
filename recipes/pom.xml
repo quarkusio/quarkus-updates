@@ -79,9 +79,17 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <!-- Dependencies of the Jackson 3 migration recipes copied from rewrite-jackson -->
+        <!-- See io.quarkus.updates.core.quarkus40.jackson.upstream -->
         <dependency>
             <groupId>org.openrewrite.recipe</groupId>
-            <artifactId>rewrite-jackson</artifactId>
+            <artifactId>rewrite-java-dependencies</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+            <version>${jspecify.version}</version>
+            <scope>provided</scope>
         </dependency>
 
         <dependency>

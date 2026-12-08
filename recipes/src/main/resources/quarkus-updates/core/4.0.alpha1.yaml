@@ -33,7 +33,9 @@ recipeList:
 
 #####
 # Jackson 2.x to 3.x migration
-# See https://github.com/openrewrite/rewrite-jackson
+#
+# The OpenRewrite recipes we need are more recent than what is published to Maven Central,
+# so we have our own copy of them: see io.quarkus.updates.core.quarkus40.jackson.upstream.
 #####
 ---
 type: specs.openrewrite.org/v1beta/recipe
@@ -42,9 +44,25 @@ displayName: Migrate Jackson from 2.x to 3.x
 description: >-
   Jackson 3.x uses new package names (tools.jackson instead of com.fasterxml.jackson),
   new group IDs, and includes various API changes. This recipe applies the OpenRewrite
-  Jackson 2 to 3 migration.
+  Jackson 2 to 3 migration, together with what Quarkus adds to it.
 recipeList:
-  - org.openrewrite.java.jackson.UpgradeJackson_2_3
+  ####################################################################################################
+  # QUARKUS ADDITIONS
+  #
+  # Recipes written for this project: io.quarkus.updates.core.quarkus40.jackson
+  #
+  # They match Jackson 2 code and thus have to run before the upstream migration.
+  ####################################################################################################
+  - io.quarkus.updates.core.quarkus40.jackson.MigrateObjectMapperCustomizer
+  - io.quarkus.updates.core.quarkus40.jackson.ReplaceObjectMapperWriterWithPrettyPrinter
+  ####################################################################################################
+  # UPSTREAM RECIPE
+  #
+  # Copy of org.openrewrite.java.jackson.UpgradeJackson_2_3 from rewrite-jackson v1.64.0:
+  # - Java recipes: io.quarkus.updates.core.quarkus40.jackson.upstream
+  # - YAML recipes: META-INF/rewrite/jackson-*.yml
+  ####################################################################################################
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3
 
 #####
 # Hibernate ORM property renames

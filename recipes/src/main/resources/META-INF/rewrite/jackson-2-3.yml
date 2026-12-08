@@ -1,0 +1,1219 @@
+#
+# Copyright 2025 original author or authors.
+# <p>
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+# <p>
+# https://www.apache.org/licenses/LICENSE-2.0
+# <p>
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+########################################################################################################################
+# Jackson library
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3
+displayName: Migrates from Jackson 2.x to Jackson 3.x
+description: >-
+  Migrate applications to the latest Jackson 3.x release. This recipe handles package changes
+  (`com.fasterxml.jackson` -> `tools.jackson`), dependency updates, core class renames, exception
+  renames, and method renames (e.g., `JsonGenerator.writeObject()` -> `writePOJO()`,
+  `JsonParser.getCurrentValue()` -> `currentValue()`).
+tags:
+  - jackson-3
+recipeList:
+  ####################################################################################################
+  # QUARKUS CHANGE - START
+  #
+  # The Codehaus Jackson 1 migration is not run and its recipes were not copied. Besides being of no use for
+  # Quarkus, it adds a direct com.fasterxml.jackson.core:jackson-databind dependency to any module using
+  # Jackson 2 types without having Jackson 2 on its classpath anymore, which is the case of all Quarkus
+  # applications at this point: the Quarkus BOM has already been upgraded and the Quarkus extensions now bring
+  # Jackson 3. The dependency then ends up as a useless direct tools.jackson.core:jackson-databind dependency.
+  # Upstream line:
+  #
+  # - org.openrewrite.java.jackson.CodehausToFasterXML  # First, so any codehaus stragglers are on the fasterxml side
+  ####################################################################################################
+  ####################################################################################################
+  # QUARKUS CHANGE - END
+  ####################################################################################################
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.IOExceptionToJacksonException  # Before any type changes, to ensure we update catches
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.ReplaceIOExceptionThrowInJacksonOverrides  # Also removes `throws IOException` from the serde overrides
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.StdDeserializerNullConstructor
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UseReadTreeAsValueInDeserializer
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.ObjectCodecToReadWriteContext  # Before MethodRenames renames getCodec()
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.LombokJacksonizedConfig
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UseFormatAlignedObjectMappers
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_ModernizeJacksonCoreFeatures
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_RemoveRedundantFeatureFlags
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveBuiltInModuleBeans
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveBuiltInModuleRegistrations
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.CommentMutatorsInObjectMapperSubclasses  # Before the setters are folded into a builder, which a subclass has none of
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.MigrateMapperSettersToBuilder
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.MigrateFactorySettersToBuilder
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpdateSerializationInclusionConfiguration
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpdateAutoDetectVisibilityConfiguration
+  - org.openrewrite.java.ReorderMethodArguments:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerationException <constructor>(String, com.fasterxml.jackson.core.JsonGenerator)
+      newParameterNames: [gen, msg]
+      oldParameterNames: [msg, gen]
+  - org.openrewrite.java.ReorderMethodArguments:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerationException <constructor>(Throwable, com.fasterxml.jackson.core.JsonGenerator)
+      newParameterNames: [gen, cause]
+      oldParameterNames: [cause, gen]
+  - org.openrewrite.java.ReorderMethodArguments:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerationException <constructor>(String, Throwable, com.fasterxml.jackson.core.JsonGenerator)
+      newParameterNames: [gen, msg, cause]
+      oldParameterNames: [msg, cause, gen]
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.AddMissingJacksonDependencies
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_Dependencies
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_RestAssured
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_MethodRenames
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_RelocatedFeatureConstants
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonToken.FIELD_NAME
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.JsonToken.PROPERTY_NAME
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.ReplaceObjectMapperCopy
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.ReplaceLaissezFaireSubTypeValidator
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UseModernDateTimeSerialization
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.ReplaceStreamWriteCapability
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.AddJsonCreatorToPrivateConstructors
+  - org.openrewrite.java.AddCommentToMethodInvocations:
+      methodPattern: "com.fasterxml.jackson.databind.ObjectMapper canSerialize(..)"
+      comment: "TODO canSerialize was removed in Jackson 3 with no replacement (see https://github.com/FasterXML/jackson-databind/issues/1917). Attempt serialization/deserialization and catch exceptions instead."
+  - org.openrewrite.java.AddCommentToMethodInvocations:
+      methodPattern: "com.fasterxml.jackson.databind.ObjectMapper canDeserialize(..)"
+      comment: "TODO canDeserialize was removed in Jackson 3 with no replacement (see https://github.com/FasterXML/jackson-databind/issues/1917). Attempt serialization/deserialization and catch exceptions instead."
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.CommentOutSimpleModuleMethodCalls
+  - org.openrewrite.java.AddCommentToMethodInvocations:
+      methodPattern: "com.fasterxml.jackson.databind.ObjectMapper serializationConfig()"
+      comment: "TODO serializationConfig() is not to be used by application code in Jackson 3 (see https://github.com/FasterXML/jackson-databind/blob/3.x/src/main/java/tools/jackson/databind/ObjectMapper.java#L417). Consider using builder configuration instead."
+  - org.openrewrite.java.AddCommentToMethodInvocations:
+      methodPattern: "com.fasterxml.jackson.databind.ObjectMapper deserializationConfig()"
+      comment: "TODO deserializationConfig() is not to be used by application code in Jackson 3 (see https://github.com/FasterXML/jackson-databind/blob/3.x/src/main/java/tools/jackson/databind/ObjectMapper.java#L427). Consider using builder configuration instead."
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_TypeChanges
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UseJsonFactoryStaticBuilder  # After TypeChanges retargets to tools.jackson.core.json.*
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.JsonSerializeIncludeToJsonInclude  # Before PackageChanges below
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.ReadValueUrlToOpenStream  # Before PackageChanges renames ObjectMapper away from com.fasterxml.jackson
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.ReadValueTraverseToTreeToValue  # Before PackageChanges, as it matches on com.fasterxml.jackson
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_PackageChanges
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.ReplaceMissingInjectableValueExcepion  # After PackageChanges, for code already on Jackson 3 that still uses the misspelled name
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveDeadJacksonThrows  # After PackageChanges so we only see the J3 unchecked hierarchy
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.SimplifyJacksonExceptionCatch
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_Dependencies
+displayName: Upgrade Jackson 2.x dependencies to 3.x
+description: >-
+  Upgrade Jackson Maven dependencies from 2.x to 3.x versions and update group IDs.
+  Modules that already resolve Jackson 3 and no longer use Jackson 2 types in their sources are left as-is,
+  as any Jackson 2 dependencies they still declare are there on purpose.
+tags:
+  - jackson-3
+preconditions:
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.ModuleStillOnJackson2
+recipeList:
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDatabindDependency
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatXmlDependency
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatYamlDependency
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatCsvDependency
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatCborDependency
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatSmileDependency
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatAvroDependency
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatIonDependency
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatProtobufDependency
+  # Built into `jackson-databind` in Jackson 3; remapping them onto it would duplicate `jackson-databind` in their scope
+  - org.openrewrite.java.dependencies.RemoveDependency:
+      groupId: com.fasterxml.jackson.module
+      artifactId: jackson-module-parameter-names
+  - org.openrewrite.java.dependencies.RemoveDependency:
+      groupId: com.fasterxml.jackson.datatype
+      artifactId: jackson-datatype-jdk8
+  - org.openrewrite.java.dependencies.RemoveDependency:
+      groupId: com.fasterxml.jackson.datatype
+      artifactId: jackson-datatype-jsr310
+  - org.openrewrite.maven.RemoveManagedDependency:
+      groupId: com.fasterxml.jackson.module
+      artifactId: jackson-module-parameter-names
+  - org.openrewrite.maven.RemoveManagedDependency:
+      groupId: com.fasterxml.jackson.datatype
+      artifactId: jackson-datatype-jdk8
+  - org.openrewrite.maven.RemoveManagedDependency:
+      groupId: com.fasterxml.jackson.datatype
+      artifactId: jackson-datatype-jsr310
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.core
+      oldArtifactId: jackson-core
+      newGroupId: tools.jackson.core
+      newArtifactId: jackson-core
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson
+      oldArtifactId: jackson-bom
+      newGroupId: tools.jackson
+      newArtifactId: jackson-bom
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.core
+      oldArtifactId: jackson-databind
+      newGroupId: tools.jackson.core
+      newArtifactId: jackson-databind
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-scala_2.13
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-scala_2.13
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-scala_2.12
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-scala_2.12
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-scala_3
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-scala_3
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-kotlin
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-kotlin
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-no-ctor-deser
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-no-ctor-deser
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-jakarta-xmlbind-annotations
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-jakarta-xmlbind-annotations
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-mrbean
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-mrbean
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-jaxb-annotations
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-jaxb-annotations
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-afterburner
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-afterburner
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-guice7
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-guice7
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-modules-base
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-modules-base
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-osgi
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-osgi
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-guice
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-guice
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-android-record
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-android-record
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.module
+      oldArtifactId: jackson-module-blackbird
+      newGroupId: tools.jackson.module
+      newArtifactId: jackson-module-blackbird
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.dataformat
+      oldArtifactId: "*"
+      newGroupId: tools.jackson.dataformat
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.datatype
+      oldArtifactId: jackson-datatype-*
+      newGroupId: tools.jackson.datatype
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.jaxrs
+      oldArtifactId: "*"
+      newGroupId: tools.jackson.jaxrs
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.jakarta.rs
+      oldArtifactId: "*"
+      newGroupId: tools.jackson.jakarta.rs
+      newVersion: 3.1.x
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: com.fasterxml.jackson.jr
+      oldArtifactId: "*"
+      newGroupId: tools.jackson.jr
+      newVersion: 3.1.x
+  # Annotations stay on the 2.x coordinates in Jackson 3 and the Jackson 3 BOM manages them, so only poms pinning
+  # their own version are bumped. Overriding the managed version copies the version property into every inheriting
+  # module, breaking siblings that read it: jackson-annotations publishes 2.22, its siblings only 2.22.x.
+  - org.openrewrite.java.dependencies.UpgradeDependencyVersion:
+      groupId: com.fasterxml.jackson.core
+      artifactId: jackson-annotations
+      newVersion: "2.22"
+  # Lombok 1.18.44 introduced support for `lombok.jacksonized.jacksonVersion`, which `LombokJacksonizedConfig` writes to `lombok.config`.
+  - org.openrewrite.java.dependencies.UpgradeDependencyVersion:
+      groupId: org.projectlombok
+      artifactId: lombok
+      newVersion: "1.18.44"
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDatabindDependency
+displayName: Add Jackson 3 `jackson-databind` for sources that use it transitively
+description: >-
+  Add `tools.jackson.core:jackson-databind` to modules whose sources use its Jackson 2 types, but only get `com.fasterxml.jackson.core:jackson-databind` transitively.
+  Jackson 2 artifacts that are declared directly are upgraded instead.
+tags:
+  - jackson-3
+preconditions:
+  - org.openrewrite.java.dependencies.search.DoesNotIncludeDependency:
+      groupId: com.fasterxml.jackson.core
+      artifactId: jackson-databind
+      onlyDirect: true
+recipeList:
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: tools.jackson.core
+      artifactId: jackson-databind
+      version: 3.1.x
+      onlyIfUsing: com.fasterxml.jackson.databind..*
+      acceptTransitive: true
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatXmlDependency
+displayName: Add Jackson 3 `jackson-dataformat-xml` for sources that use it transitively
+description: >-
+  Add `tools.jackson.dataformat:jackson-dataformat-xml` to modules whose sources use its Jackson 2 types, but only get `com.fasterxml.jackson.dataformat:jackson-dataformat-xml` transitively.
+  Jackson 2 artifacts that are declared directly are upgraded instead.
+tags:
+  - jackson-3
+preconditions:
+  - org.openrewrite.java.dependencies.search.DoesNotIncludeDependency:
+      groupId: com.fasterxml.jackson.dataformat
+      artifactId: jackson-dataformat-xml
+      onlyDirect: true
+recipeList:
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: tools.jackson.dataformat
+      artifactId: jackson-dataformat-xml
+      version: 3.1.x
+      onlyIfUsing: com.fasterxml.jackson.dataformat.xml..*
+      acceptTransitive: true
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatYamlDependency
+displayName: Add Jackson 3 `jackson-dataformat-yaml` for sources that use it transitively
+description: >-
+  Add `tools.jackson.dataformat:jackson-dataformat-yaml` to modules whose sources use its Jackson 2 types, but only get `com.fasterxml.jackson.dataformat:jackson-dataformat-yaml` transitively.
+  Jackson 2 artifacts that are declared directly are upgraded instead.
+tags:
+  - jackson-3
+preconditions:
+  - org.openrewrite.java.dependencies.search.DoesNotIncludeDependency:
+      groupId: com.fasterxml.jackson.dataformat
+      artifactId: jackson-dataformat-yaml
+      onlyDirect: true
+recipeList:
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: tools.jackson.dataformat
+      artifactId: jackson-dataformat-yaml
+      version: 3.1.x
+      onlyIfUsing: com.fasterxml.jackson.dataformat.yaml..*
+      acceptTransitive: true
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatCsvDependency
+displayName: Add Jackson 3 `jackson-dataformat-csv` for sources that use it transitively
+description: >-
+  Add `tools.jackson.dataformat:jackson-dataformat-csv` to modules whose sources use its Jackson 2 types, but only get `com.fasterxml.jackson.dataformat:jackson-dataformat-csv` transitively.
+  Jackson 2 artifacts that are declared directly are upgraded instead.
+tags:
+  - jackson-3
+preconditions:
+  - org.openrewrite.java.dependencies.search.DoesNotIncludeDependency:
+      groupId: com.fasterxml.jackson.dataformat
+      artifactId: jackson-dataformat-csv
+      onlyDirect: true
+recipeList:
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: tools.jackson.dataformat
+      artifactId: jackson-dataformat-csv
+      version: 3.1.x
+      onlyIfUsing: com.fasterxml.jackson.dataformat.csv..*
+      acceptTransitive: true
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatCborDependency
+displayName: Add Jackson 3 `jackson-dataformat-cbor` for sources that use it transitively
+description: >-
+  Add `tools.jackson.dataformat:jackson-dataformat-cbor` to modules whose sources use its Jackson 2 types, but only get `com.fasterxml.jackson.dataformat:jackson-dataformat-cbor` transitively.
+  Jackson 2 artifacts that are declared directly are upgraded instead.
+tags:
+  - jackson-3
+preconditions:
+  - org.openrewrite.java.dependencies.search.DoesNotIncludeDependency:
+      groupId: com.fasterxml.jackson.dataformat
+      artifactId: jackson-dataformat-cbor
+      onlyDirect: true
+recipeList:
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: tools.jackson.dataformat
+      artifactId: jackson-dataformat-cbor
+      version: 3.1.x
+      onlyIfUsing: com.fasterxml.jackson.dataformat.cbor..*
+      acceptTransitive: true
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatSmileDependency
+displayName: Add Jackson 3 `jackson-dataformat-smile` for sources that use it transitively
+description: >-
+  Add `tools.jackson.dataformat:jackson-dataformat-smile` to modules whose sources use its Jackson 2 types, but only get `com.fasterxml.jackson.dataformat:jackson-dataformat-smile` transitively.
+  Jackson 2 artifacts that are declared directly are upgraded instead.
+tags:
+  - jackson-3
+preconditions:
+  - org.openrewrite.java.dependencies.search.DoesNotIncludeDependency:
+      groupId: com.fasterxml.jackson.dataformat
+      artifactId: jackson-dataformat-smile
+      onlyDirect: true
+recipeList:
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: tools.jackson.dataformat
+      artifactId: jackson-dataformat-smile
+      version: 3.1.x
+      onlyIfUsing: com.fasterxml.jackson.dataformat.smile..*
+      acceptTransitive: true
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatAvroDependency
+displayName: Add Jackson 3 `jackson-dataformat-avro` for sources that use it transitively
+description: >-
+  Add `tools.jackson.dataformat:jackson-dataformat-avro` to modules whose sources use its Jackson 2 types, but only get `com.fasterxml.jackson.dataformat:jackson-dataformat-avro` transitively.
+  Jackson 2 artifacts that are declared directly are upgraded instead.
+tags:
+  - jackson-3
+preconditions:
+  - org.openrewrite.java.dependencies.search.DoesNotIncludeDependency:
+      groupId: com.fasterxml.jackson.dataformat
+      artifactId: jackson-dataformat-avro
+      onlyDirect: true
+recipeList:
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: tools.jackson.dataformat
+      artifactId: jackson-dataformat-avro
+      version: 3.1.x
+      onlyIfUsing: com.fasterxml.jackson.dataformat.avro..*
+      acceptTransitive: true
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatIonDependency
+displayName: Add Jackson 3 `jackson-dataformat-ion` for sources that use it transitively
+description: >-
+  Add `tools.jackson.dataformat:jackson-dataformat-ion` to modules whose sources use its Jackson 2 types, but only get `com.fasterxml.jackson.dataformat:jackson-dataformat-ion` transitively.
+  Jackson 2 artifacts that are declared directly are upgraded instead.
+tags:
+  - jackson-3
+preconditions:
+  - org.openrewrite.java.dependencies.search.DoesNotIncludeDependency:
+      groupId: com.fasterxml.jackson.dataformat
+      artifactId: jackson-dataformat-ion
+      onlyDirect: true
+recipeList:
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: tools.jackson.dataformat
+      artifactId: jackson-dataformat-ion
+      version: 3.1.x
+      onlyIfUsing: com.fasterxml.jackson.dataformat.ion..*
+      acceptTransitive: true
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_AddDataformatProtobufDependency
+displayName: Add Jackson 3 `jackson-dataformat-protobuf` for sources that use it transitively
+description: >-
+  Add `tools.jackson.dataformat:jackson-dataformat-protobuf` to modules whose sources use its Jackson 2 types, but only get `com.fasterxml.jackson.dataformat:jackson-dataformat-protobuf` transitively.
+  Jackson 2 artifacts that are declared directly are upgraded instead.
+tags:
+  - jackson-3
+preconditions:
+  - org.openrewrite.java.dependencies.search.DoesNotIncludeDependency:
+      groupId: com.fasterxml.jackson.dataformat
+      artifactId: jackson-dataformat-protobuf
+      onlyDirect: true
+recipeList:
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: tools.jackson.dataformat
+      artifactId: jackson-dataformat-protobuf
+      version: 3.1.x
+      onlyIfUsing: com.fasterxml.jackson.dataformat.protobuf..*
+      acceptTransitive: true
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_RestAssured
+displayName: Use the Jackson 3 object mapper factory of REST Assured
+description: >-
+  REST Assured 6 configures Jackson 3 through `jackson3ObjectMapperFactory` and `ObjectMapperType.JACKSON_3`,
+  next to their Jackson 2 counterparts, which do not accept a Jackson 3 `ObjectMapper`.
+tags:
+  - jackson-3
+  - rest-assured
+recipeList:
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: io.restassured.config.ObjectMapperConfig jackson2ObjectMapperFactory(..)
+      newMethodName: jackson3ObjectMapperFactory
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.restassured.path.json.mapper.factory.Jackson2ObjectMapperFactory
+      newFullyQualifiedTypeName: io.restassured.path.json.mapper.factory.Jackson3ObjectMapperFactory
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.restassured.path.json.mapper.factory.DefaultJackson2ObjectMapperFactory
+      newFullyQualifiedTypeName: io.restassured.path.json.mapper.factory.DefaultJackson3ObjectMapperFactory
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: io.restassured.mapper.ObjectMapperType.JACKSON_2
+      fullyQualifiedConstantName: io.restassured.mapper.ObjectMapperType.JACKSON_3
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_TypeChanges
+displayName: Update Jackson 2.x types to 3.x
+description: Update Jackson type names including exception types and core class renames.
+tags:
+  - jackson-3
+recipeList:
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.yaml.YAMLParser$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.yaml.YAMLReadFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.yaml.YAMLGenerator$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.yaml.YAMLWriteFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.xml.deser.FromXmlParser$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.xml.XmlReadFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.xml.ser.ToXmlGenerator$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.xml.XmlWriteFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.csv.CsvParser$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.csv.CsvReadFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.csv.CsvGenerator$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.csv.CsvWriteFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.cbor.CBORGenerator$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.cbor.CBORWriteFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.avro.AvroParser$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.avro.AvroReadFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.avro.AvroGenerator$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.avro.AvroWriteFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.smile.SmileParser$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.smile.SmileReadFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.smile.SmileGenerator$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.smile.SmileWriteFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.ion.IonParser$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.ion.IonReadFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.dataformat.ion.IonGenerator$Feature
+      newFullyQualifiedTypeName: tools.jackson.dataformat.ion.IonWriteFeature
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.core.JsonParseException
+      newFullyQualifiedTypeName: tools.jackson.core.exc.StreamReadException
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.core.JsonGenerationException
+      newFullyQualifiedTypeName: tools.jackson.core.exc.StreamWriteException
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.core.JsonProcessingException
+      newFullyQualifiedTypeName: tools.jackson.core.JacksonException
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.core.JsonEOFException
+      newFullyQualifiedTypeName: tools.jackson.core.exc.UnexpectedEndOfInputException
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.ObjectMapper$DefaultTyping
+      newFullyQualifiedTypeName: tools.jackson.databind.DefaultTyping
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.JsonMappingException
+      newFullyQualifiedTypeName: tools.jackson.databind.DatabindException
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.exc.MissingInjectableValueExcepion
+      newFullyQualifiedTypeName: tools.jackson.databind.exc.MissingInjectableValueException
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.core.JsonFactory
+      newFullyQualifiedTypeName: tools.jackson.core.json.JsonFactory
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.core.JsonFactoryBuilder
+      newFullyQualifiedTypeName: tools.jackson.core.json.JsonFactoryBuilder
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.core.JsonStreamContext
+      newFullyQualifiedTypeName: tools.jackson.core.TokenStreamContext
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.core.JsonLocation
+      newFullyQualifiedTypeName: tools.jackson.core.TokenStreamLocation
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.BeanDeserializerModifier
+      newFullyQualifiedTypeName: tools.jackson.databind.deser.ValueDeserializerModifier
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.BeanSerializerModifier
+      newFullyQualifiedTypeName: tools.jackson.databind.ser.ValueSerializerModifier
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.JsonDeserializer
+      newFullyQualifiedTypeName: tools.jackson.databind.ValueDeserializer
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.JsonSerializer
+      newFullyQualifiedTypeName: tools.jackson.databind.ValueSerializer
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.JsonSerializable
+      newFullyQualifiedTypeName: tools.jackson.databind.JacksonSerializable
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.SerializerProvider
+      newFullyQualifiedTypeName: tools.jackson.databind.SerializationContext
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.node.TextNode
+      newFullyQualifiedTypeName: tools.jackson.databind.node.StringNode
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.Module
+      newFullyQualifiedTypeName: tools.jackson.databind.JacksonModule
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.ser.impl.SimpleFilterProvider
+      newFullyQualifiedTypeName: tools.jackson.databind.ser.std.SimpleFilterProvider
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.ser.impl.SimpleBeanPropertyFilter
+      newFullyQualifiedTypeName: tools.jackson.databind.ser.std.SimpleBeanPropertyFilter
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.ser.ContainerSerializer
+      newFullyQualifiedTypeName: tools.jackson.databind.ser.std.StdContainerSerializer
+  - org.openrewrite.java.RemoveImplements:
+      interfaceType: com.fasterxml.jackson.databind.deser.ContextualDeserializer
+  - org.openrewrite.java.RemoveImplements:
+      interfaceType: com.fasterxml.jackson.databind.ser.ContextualSerializer
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy
+      newFullyQualifiedTypeName: tools.jackson.databind.PropertyNamingStrategies
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy.SnakeCaseStrategy
+      newFullyQualifiedTypeName: tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy.UpperCamelCaseStrategy
+      newFullyQualifiedTypeName: tools.jackson.databind.PropertyNamingStrategies.UpperCamelCaseStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy.LowerCamelCaseStrategy
+      newFullyQualifiedTypeName: tools.jackson.databind.PropertyNamingStrategies.LowerCamelCaseStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy.KebabCaseStrategy
+      newFullyQualifiedTypeName: tools.jackson.databind.PropertyNamingStrategies.KebabCaseStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy.LowerDotCaseStrategy
+      newFullyQualifiedTypeName: tools.jackson.databind.PropertyNamingStrategies.LowerDotCaseStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy.LowerCaseStrategy
+      newFullyQualifiedTypeName: tools.jackson.databind.PropertyNamingStrategies.LowerCaseStrategy
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_MethodRenames
+displayName: Rename Jackson 2.x methods to 3.x equivalents
+description: Rename Jackson methods that were renamed in 3.x (e.g., `writeObject()` to `writePOJO()`, `getCurrentValue()` to `currentValue()`).
+tags:
+  - jackson-3
+recipeList:
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_JsonGeneratorMethodRenames
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_JsonParserMethodRenames
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_JsonNodeMethodRenames
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_ObjectNodeMethodRenames
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.type.TypeFactory defaultInstance()
+      newMethodName: createDefaultInstance
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.ObjectMapper getSerializationConfig()
+      newMethodName: serializationConfig
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.ObjectMapper getDeserializationConfig()
+      newMethodName: deserializationConfig
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.JsonMappingException.Reference getFieldName()
+      newMethodName: getPropertyName
+  # `SerializerProvider` becomes `SerializationContext`, where these were renamed
+  - org.openrewrite.java.ReorderMethodArguments:
+      methodPattern: com.fasterxml.jackson.databind.SerializerProvider defaultSerializeValue(Object, com.fasterxml.jackson.core.JsonGenerator)
+      newParameterNames: [gen, value]
+      oldParameterNames: [value, gen]
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.SerializerProvider defaultSerializeValue(com.fasterxml.jackson.core.JsonGenerator, Object)
+      newMethodName: writeValue
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.SerializerProvider defaultSerializeField(String, Object, com.fasterxml.jackson.core.JsonGenerator)
+      newMethodName: defaultSerializeProperty
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.SerializerProvider defaultSerializeNull(com.fasterxml.jackson.core.JsonGenerator)
+      newMethodName: defaultSerializeNullValue
+  # Jackson 3 keeps only the one-argument `findValueSerializer`; the contextualizing variant is `findContentValueSerializer`
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.SerializerProvider findValueSerializer(*, com.fasterxml.jackson.databind.BeanProperty)
+      newMethodName: findContentValueSerializer
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_JsonGeneratorMethodRenames
+displayName: Rename Jackson 2.x methods to 3.x equivalents for JsonGenerator
+description: Rename JsonGenerator methods that were renamed in 3.x (e.g., `writeObject()` to `writePOJO()`, `getCurrentValue()` to `currentValue()`).
+tags:
+  - jackson-3
+recipeList:
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator getOutputContext()
+      newMethodName: streamWriteContext
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator getOutputTarget()
+      newMethodName: streamWriteOutputTarget
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator getOutputBuffered()
+      newMethodName: streamWriteOutputBuffered
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator canOmitFields()
+      newMethodName: canOmitProperties
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator getCodec()
+      newMethodName: objectWriteContext
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator getCurrentValue()
+      newMethodName: currentValue
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator setCurrentValue(..)
+      newMethodName: assignCurrentValue
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writeObject(..)
+      newMethodName: writePOJO
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writeArrayFieldStart(..)
+      newMethodName: writeArrayPropertyStart
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writeBinaryField(..)
+      newMethodName: writeBinaryProperty
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writeBooleanField(..)
+      newMethodName: writeBooleanProperty
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writeFieldId(..)
+      newMethodName: writePropertyId
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writeFieldName(..)
+      newMethodName: writeName
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writeNullField(..)
+      newMethodName: writeNullProperty
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writeNumberField(..)
+      newMethodName: writeNumberProperty
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writeObjectField(..)
+      newMethodName: writePOJOProperty
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writeObjectFieldStart(..)
+      newMethodName: writeObjectPropertyStart
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writeOmittedField(..)
+      newMethodName: writeOmittedProperty
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writePOJOField(..)
+      newMethodName: writePOJOProperty
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonGenerator writeStringField(..)
+      newMethodName: writeStringProperty
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_JsonParserMethodRenames
+displayName: Rename Jackson 2.x methods to 3.x equivalents for JsonParser
+description: Rename JsonParser methods that were renamed in 3.x (e.g., `getTextCharacters()` to `getStringCharacters()`, `getCurrentValue()` to `currentValue()`).
+tags:
+  - jackson-3
+recipeList:
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser getCodec()
+      newMethodName: objectReadContext
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser getParsingContext()
+      newMethodName: streamReadContext
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser getInputSource()
+      newMethodName: streamReadInputSource
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser nextFieldName(..)
+      newMethodName: nextName
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser getCurrentLocation()
+      newMethodName: currentLocation
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser getTokenLocation()
+      newMethodName: currentTokenLocation
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser getCurrentValue()
+      newMethodName: currentValue
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser setCurrentValue(..)
+      newMethodName: assignCurrentValue
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser getText(..)
+      newMethodName: getString
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser getTextCharacters()
+      newMethodName: getStringCharacters
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser getTextLength()
+      newMethodName: getStringLength
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser getTextOffset()
+      newMethodName: getStringOffset
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser hasTextCharacters()
+      newMethodName: hasStringCharacters
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser nextTextValue()
+      newMethodName: nextStringValue
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser getCurrentToken()
+      newMethodName: currentToken
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.core.JsonParser getCurrentName()
+      newMethodName: currentName
+
+# Based on https://github.com/FasterXML/jackson-future-ideas/wiki/JSTEP-3
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_JsonNodeMethodRenames
+displayName: Rename Jackson 2.x methods to 3.x equivalents for JsonNode
+description: Rename JsonNode methods that were renamed in 3.x (e.g., `elements()` to `values()`, `fields()` to `entries()`).
+tags:
+  - jackson-3
+recipeList:
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.JsonNode asText(..)
+      newMethodName: asString
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.JsonNode findValuesAsText(..)
+      newMethodName: findValuesAsString
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.JsonNode isContainerNode()
+      newMethodName: isContainer
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.JsonNode isTextual()
+      newMethodName: isString
+      matchOverrides: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.JsonNodeTextValueToStringValue
+  - org.openrewrite.java.ChangeMethodName:  # Overriding declarations only, as calls were handled above
+      methodPattern: com.fasterxml.jackson.databind.JsonNode textValue()
+      newMethodName: stringValue
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.JsonNode with(..)
+      newMethodName: withObject
+      matchOverrides: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.Jackson3JsonNodeFieldIterators
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_ObjectNodeMethodRenames
+displayName: Rename Jackson 2.x methods to 3.x equivalents for ObjectNode
+description: Rename ObjectNode methods deprecated in Jackson 2 and removed in 3.x (`put(String, JsonNode)` to `set`, `putAll` to `setAll`).
+tags:
+  - jackson-3
+recipeList:
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.node.ObjectNode put(String, com.fasterxml.jackson.databind.JsonNode)
+      newMethodName: set
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: com.fasterxml.jackson.databind.node.ObjectNode putAll(..)
+      newMethodName: setAll
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_RemoveRedundantFeatureFlags
+displayName: Remove redundant Jackson 3 feature flag configurations
+description: Remove `ObjectMapper` feature flag configurations that are now defaults in Jackson 3.
+tags:
+  - jackson-3
+recipeList:
+  # Features enabled by default in Jackson 3 (changed from false to true)
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: MapperFeature.SORT_PROPERTIES_ALPHABETICALLY
+      newDefaultValue: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: DeserializationFeature.READ_ENUMS_USING_TO_STRING
+      newDefaultValue: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES
+      newDefaultValue: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: DeserializationFeature.FAIL_ON_TRAILING_TOKENS
+      newDefaultValue: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: SerializationFeature.WRITE_ENUMS_USING_TO_STRING
+      newDefaultValue: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: CBORReadFeature.DECODE_USING_STANDARD_NEGATIVE_BIGINT_ENCODING
+      newDefaultValue: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: CBORReadFeature.READ_UNDEFINED_AS_EMBEDDED_OBJECT
+      newDefaultValue: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: CBORReadFeature.READ_SIMPLE_VALUE_AS_EMBEDDED_OBJECT
+      newDefaultValue: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: CBORWriteFeature.ENCODE_USING_STANDARD_NEGATIVE_BIGINT_ENCODING
+      newDefaultValue: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: XmlWriteFeature.UNWRAP_ROOT_OBJECT_NODE
+      newDefaultValue: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: XmlWriteFeature.WRITE_NULLS_AS_XSI_NIL
+      newDefaultValue: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: XmlWriteFeature.AUTO_DETECT_XSI_TYPE
+      newDefaultValue: true
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: XmlWriteFeature.WRITE_XML_SCHEMA_CONFORMING_FLOATS
+      newDefaultValue: true
+  # Features disabled by default in Jackson 3 (changed from true to false)
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: MapperFeature.ALLOW_FINAL_FIELDS_AS_MUTATORS
+      newDefaultValue: false
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: MapperFeature.DEFAULT_VIEW_INCLUSION
+      newDefaultValue: false
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: MapperFeature.USE_GETTERS_AS_SETTERS
+      newDefaultValue: false
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES
+      newDefaultValue: false
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: SerializationFeature.FAIL_ON_EMPTY_BEANS
+      newDefaultValue: false
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: SerializationFeature.WRITE_DURATIONS_AS_TIMESTAMPS
+      newDefaultValue: false
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantFeatureFlags:
+      featureName: SerializationFeature.WRITE_DATES_AS_TIMESTAMPS
+      newDefaultValue: false
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_PackageChanges
+displayName: Update Jackson package names from 2.x to 3.x
+description: Update Jackson package imports from `com.fasterxml.jackson` to `tools.jackson`.
+tags:
+  - jackson-3
+recipeList:
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: com.fasterxml.jackson.core
+      newPackageName: tools.jackson.core
+      recursive: true
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: com.fasterxml.jackson.databind
+      newPackageName: tools.jackson.databind
+      recursive: true
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: com.fasterxml.jackson.module
+      newPackageName: tools.jackson.module
+      recursive: true
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: com.fasterxml.jackson.dataformat.cbor.databind
+      newPackageName: tools.jackson.dataformat.cbor
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: com.fasterxml.jackson.dataformat.smile.databind
+      newPackageName: tools.jackson.dataformat.smile
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: com.fasterxml.jackson.dataformat
+      newPackageName: tools.jackson.dataformat
+      recursive: true
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: com.fasterxml.jackson.datatype.jsr310
+      newPackageName: tools.jackson.databind.ext.javatime
+      recursive: true
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: com.fasterxml.jackson.datatype.jdk8
+      newPackageName: tools.jackson.databind.ext.jdk8
+      recursive: true
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: com.fasterxml.jackson.datatype
+      newPackageName: tools.jackson.datatype
+      recursive: true
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_RelocatedFeatureConstants
+displayName: Migrate relocated feature constants to DateTimeFeature and EnumFeature
+description: >-
+  Jackson 3 moved date/time-related feature constants from `SerializationFeature` and
+  `DeserializationFeature` into `DateTimeFeature`, and enum-related constants into `EnumFeature`.
+tags:
+  - jackson-3
+recipeList:
+  # SerializationFeature -> DateTimeFeature
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATE_KEYS_AS_TIMESTAMPS
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.DateTimeFeature.WRITE_DATE_KEYS_AS_TIMESTAMPS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_WITH_ZONE_ID
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.DateTimeFeature.WRITE_DATES_WITH_ZONE_ID
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_WITH_CONTEXT_TIME_ZONE
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.DateTimeFeature.WRITE_DATES_WITH_CONTEXT_TIME_ZONE
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.SerializationFeature.WRITE_DURATIONS_AS_TIMESTAMPS
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.DateTimeFeature.WRITE_DURATIONS_AS_TIMESTAMPS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATE_TIMESTAMPS_AS_NANOSECONDS
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.DateTimeFeature.WRITE_DATE_TIMESTAMPS_AS_NANOSECONDS
+  # DeserializationFeature -> DateTimeFeature
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.DeserializationFeature.READ_DATE_TIMESTAMPS_AS_NANOSECONDS
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.DateTimeFeature.READ_DATE_TIMESTAMPS_AS_NANOSECONDS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.DeserializationFeature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.DateTimeFeature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE
+  # SerializationFeature -> EnumFeature
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.SerializationFeature.WRITE_ENUMS_USING_TO_STRING
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.EnumFeature.WRITE_ENUMS_USING_TO_STRING
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.SerializationFeature.WRITE_ENUMS_USING_INDEX
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.EnumFeature.WRITE_ENUMS_USING_INDEX
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.SerializationFeature.WRITE_ENUM_KEYS_USING_INDEX
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.EnumFeature.WRITE_ENUM_KEYS_USING_INDEX
+  # DeserializationFeature -> EnumFeature
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.DeserializationFeature.READ_ENUMS_USING_TO_STRING
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.EnumFeature.READ_ENUMS_USING_TO_STRING
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.EnumFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE
+      fullyQualifiedConstantName: tools.jackson.databind.cfg.EnumFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE
+  # JsonReadFeature: Jackson 2 modern constants whose names changed in Jackson 3
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_UNQUOTED_FIELD_NAMES
+      fullyQualifiedConstantName: tools.jackson.core.json.JsonReadFeature.ALLOW_UNQUOTED_PROPERTY_NAMES
+  # JsonWriteFeature: Jackson 2 modern constants whose names changed in Jackson 3.
+  # The new name stays in the Jackson 2 package, which PackageChanges moves afterwards. Naming the
+  # Jackson 3 type here would clash with the Jackson 2 import and leave the reference fully qualified.
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonWriteFeature.QUOTE_FIELD_NAMES
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonWriteFeature.QUOTE_PROPERTY_NAMES
+  # JsonFactory.Feature -> TokenStreamFactory.Feature (also covers Jackson 3 renames within
+  # this family). USE_THREAD_LOCAL_FOR_BUFFER_RECYCLING was removed in Jackson 3 with no
+  # 1:1 replacement; we leave that one alone for the user to address.
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonFactory.Feature.INTERN_FIELD_NAMES
+      fullyQualifiedConstantName: tools.jackson.core.TokenStreamFactory.Feature.INTERN_PROPERTY_NAMES
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonFactory.Feature.CANONICALIZE_FIELD_NAMES
+      fullyQualifiedConstantName: tools.jackson.core.TokenStreamFactory.Feature.CANONICALIZE_PROPERTY_NAMES
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonFactory.Feature.FAIL_ON_SYMBOL_HASH_OVERFLOW
+      fullyQualifiedConstantName: tools.jackson.core.TokenStreamFactory.Feature.FAIL_ON_SYMBOL_HASH_OVERFLOW
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonFactory.Feature.CHARSET_DETECTION
+      fullyQualifiedConstantName: tools.jackson.core.TokenStreamFactory.Feature.CHARSET_DETECTION
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.UpgradeJackson_2_3_ModernizeJacksonCoreFeatures
+displayName: Modernize legacy `jackson-core` feature constants
+description: >-
+  Jackson 2.10 moved most flag constants out of `JsonParser.Feature` and
+  `JsonGenerator.Feature` into the new `JsonReadFeature` / `JsonWriteFeature` (for
+  JSON-specific flags) and `StreamReadFeature` / `StreamWriteFeature` (for
+  format-agnostic flags). Jackson 3 keeps only the modern locations. This recipe
+  rewrites every legacy constant to its Jackson 2-modern equivalent so the rest of the
+  Jackson 2 → 3 pipeline (in particular the builder migrations) sees flags the
+  modern API will accept.
+tags:
+  - jackson-3
+recipeList:
+  # JsonParser.Feature -> JsonReadFeature (JSON-specific reads)
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_COMMENTS
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_JAVA_COMMENTS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_YAML_COMMENTS
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_YAML_COMMENTS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_FIELD_NAMES
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_UNQUOTED_FIELD_NAMES
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_SINGLE_QUOTES
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_SINGLE_QUOTES
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_UNESCAPED_CONTROL_CHARS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_RS_CONTROL_CHAR
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_RS_CONTROL_CHAR
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_BACKSLASH_ESCAPING_ANY_CHARACTER
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_BACKSLASH_ESCAPING_ANY_CHARACTER
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_NUMERIC_LEADING_ZEROS
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_LEADING_ZEROS_FOR_NUMBERS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_LEADING_PLUS_SIGN_FOR_NUMBERS
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_LEADING_PLUS_SIGN_FOR_NUMBERS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_LEADING_DECIMAL_POINT_FOR_NUMBERS
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_LEADING_DECIMAL_POINT_FOR_NUMBERS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_TRAILING_DECIMAL_POINT_FOR_NUMBERS
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_TRAILING_DECIMAL_POINT_FOR_NUMBERS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_NON_NUMERIC_NUMBERS
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_MISSING_VALUES
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_MISSING_VALUES
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_TRAILING_COMMA
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonReadFeature.ALLOW_TRAILING_COMMA
+  # JsonParser.Feature -> StreamReadFeature (format-agnostic reads)
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.AUTO_CLOSE_SOURCE
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamReadFeature.AUTO_CLOSE_SOURCE
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.STRICT_DUPLICATE_DETECTION
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.IGNORE_UNDEFINED
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamReadFeature.IGNORE_UNDEFINED
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.INCLUDE_SOURCE_IN_LOCATION
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.USE_FAST_DOUBLE_PARSER
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamReadFeature.USE_FAST_DOUBLE_PARSER
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonParser.Feature.USE_FAST_BIG_NUMBER_PARSER
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamReadFeature.USE_FAST_BIG_NUMBER_PARSER
+  # JsonGenerator.Feature -> JsonWriteFeature (JSON-specific writes)
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.QUOTE_FIELD_NAMES
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonWriteFeature.QUOTE_FIELD_NAMES
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.QUOTE_NON_NUMERIC_NUMBERS
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonWriteFeature.WRITE_NAN_AS_STRINGS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.WRITE_NUMBERS_AS_STRINGS
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonWriteFeature.WRITE_NUMBERS_AS_STRINGS
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.ESCAPE_NON_ASCII
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonWriteFeature.ESCAPE_NON_ASCII
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.WRITE_HEX_UPPER_CASE
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonWriteFeature.WRITE_HEX_UPPER_CASE
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.ESCAPE_FORWARD_SLASHES
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonWriteFeature.ESCAPE_FORWARD_SLASHES
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.COMBINE_UNICODE_SURROGATES_IN_UTF8
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.json.JsonWriteFeature.COMBINE_UNICODE_SURROGATES_IN_UTF8
+  # JsonGenerator.Feature -> StreamWriteFeature (format-agnostic writes)
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.AUTO_CLOSE_TARGET
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamWriteFeature.AUTO_CLOSE_TARGET
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.AUTO_CLOSE_JSON_CONTENT
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamWriteFeature.AUTO_CLOSE_CONTENT
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.FLUSH_PASSED_TO_STREAM
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamWriteFeature.FLUSH_PASSED_TO_STREAM
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.WRITE_BIGDECIMAL_AS_PLAIN
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamWriteFeature.WRITE_BIGDECIMAL_AS_PLAIN
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.STRICT_DUPLICATE_DETECTION
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamWriteFeature.STRICT_DUPLICATE_DETECTION
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.IGNORE_UNKNOWN
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamWriteFeature.IGNORE_UNKNOWN
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.core.JsonGenerator.Feature.USE_FAST_DOUBLE_WRITER
+      fullyQualifiedConstantName: com.fasterxml.jackson.core.StreamWriteFeature.USE_FAST_DOUBLE_WRITER
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveDeadJacksonThrows
+displayName: Remove dead `throws` declarations for unchecked Jackson exceptions
+description: >-
+  In Jackson 3 the exception hierarchy is rerooted under `JacksonException`, which extends
+  `RuntimeException`. Any surviving `throws` for a Jackson exception type is dead: callers are
+  not required to handle it, and the declaration misleads readers into thinking checked-exception
+  handling is needed. Removes `throws` for `JacksonException` and its subtypes (e.g.
+  `DatabindException`) from both methods and constructors. Assumes the Jackson 2 to 3 package
+  changes have already run, so all Jackson exception types live under `tools.jackson`.
+  Does not touch `throws IOException` (still a checked exception) or non-Jackson exception types.
+tags:
+  - jackson-3
+recipeList:
+  # Supertype match covers `JacksonException` and its subtypes, including `DatabindException`.
+  - org.openrewrite.java.RemoveMethodThrows:
+      methodPattern: "*..* *(..)"
+      exceptionTypePattern: tools.jackson.core.JacksonException
+  - org.openrewrite.java.RemoveMethodThrows:
+      methodPattern: "*..* <constructor>(..)"
+      exceptionTypePattern: tools.jackson.core.JacksonException
