@@ -1,0 +1,102 @@
+#
+# Copyright 2025 original author or authors.
+# <p>
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+# <p>
+# https://www.apache.org/licenses/LICENSE-2.0
+# <p>
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.JacksonBestPractices
+displayName: Jackson best practices
+description: Apply best practices for using Jackson library, including upgrade to Jackson 2.x and removing redundant annotations.
+tags:
+  - jackson-2
+recipeList:
+  # Remove redundant @JsonProperty annotations
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.RemoveRedundantJsonPropertyValue
+
+  # Replace deprecated PropertyNamingStrategy inner classes and constants
+  - io.quarkus.updates.core.quarkus40.jackson.upstream.ReplacePropertyNamingStrategyConstants
+
+  # Upgrade to Jackson 2.x
+  - org.openrewrite.java.dependencies.UpgradeDependencyVersion:
+      groupId: com.fasterxml.jackson*
+      artifactId: "*"
+      newVersion: 2.x
+      overrideManagedVersion: false
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.ReplacePropertyNamingStrategyConstants
+displayName: Replace deprecated `PropertyNamingStrategy` inner classes and constants
+description: >-
+  Replace usages of deprecated `PropertyNamingStrategy` inner classes and constants with their
+  `PropertyNamingStrategies` equivalents, introduced in Jackson 2.12.
+tags:
+  - jackson-2
+recipeList:
+  # Inner class type changes
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy.SnakeCaseStrategy
+      newFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy.UpperCamelCaseStrategy
+      newFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategies.UpperCamelCaseStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy.LowerCamelCaseStrategy
+      newFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategies.LowerCamelCaseStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy.KebabCaseStrategy
+      newFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategies.KebabCaseStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy.LowerDotCaseStrategy
+      newFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategies.LowerDotCaseStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategy.LowerCaseStrategy
+      newFullyQualifiedTypeName: com.fasterxml.jackson.databind.PropertyNamingStrategies.LowerCaseStrategy
+  # Constant field changes
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.PropertyNamingStrategy.SNAKE_CASE
+      fullyQualifiedConstantName: com.fasterxml.jackson.databind.PropertyNamingStrategies.SNAKE_CASE
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.PropertyNamingStrategy.UPPER_CAMEL_CASE
+      fullyQualifiedConstantName: com.fasterxml.jackson.databind.PropertyNamingStrategies.UPPER_CAMEL_CASE
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.PropertyNamingStrategy.LOWER_CAMEL_CASE
+      fullyQualifiedConstantName: com.fasterxml.jackson.databind.PropertyNamingStrategies.LOWER_CAMEL_CASE
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.PropertyNamingStrategy.LOWER_CASE
+      fullyQualifiedConstantName: com.fasterxml.jackson.databind.PropertyNamingStrategies.LOWER_CASE
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.PropertyNamingStrategy.KEBAB_CASE
+      fullyQualifiedConstantName: com.fasterxml.jackson.databind.PropertyNamingStrategies.KEBAB_CASE
+  - org.openrewrite.java.ReplaceConstantWithAnotherConstant:
+      existingFullyQualifiedConstantName: com.fasterxml.jackson.databind.PropertyNamingStrategy.LOWER_DOT_CASE
+      fullyQualifiedConstantName: com.fasterxml.jackson.databind.PropertyNamingStrategies.LOWER_DOT_CASE
+
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus40.jackson.upstream.ReplaceMissingInjectableValueExcepion
+displayName: Replace deprecated `MissingInjectableValueExcepion` with `MissingInjectableValueException`
+description: >-
+  Jackson 3.1 fixed the misspelled `MissingInjectableValueExcepion` and deprecated it in favor of
+  `MissingInjectableValueException`, which extends it, so existing `catch` blocks keep matching.
+tags:
+  - jackson-3
+preconditions:
+  - org.openrewrite.java.search.FindTypes:
+      fullyQualifiedTypeName: tools.jackson.databind.exc.MissingInjectableValueExcepion
+recipeList:
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: tools.jackson.databind.exc.MissingInjectableValueExcepion
+      newFullyQualifiedTypeName: tools.jackson.databind.exc.MissingInjectableValueException
