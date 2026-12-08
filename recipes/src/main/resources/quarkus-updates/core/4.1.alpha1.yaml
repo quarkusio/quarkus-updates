@@ -1,0 +1,72 @@
+#####
+# Undertow WebSockets (quarkus-websockets, quarkus-websockets-client) moved to the Quarkiverse.
+# quarkus-websockets-next stays in Quarkus and must not be affected: every rule below targets an exact
+# artifact id, an exact type or package (never recursively) and a fully spelled out configuration key.
+#####
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.core.quarkus41.UndertowWebSocketsToQuarkiverse
+displayName: Migrate `quarkus-websockets` to the Quarkiverse Undertow WebSockets extension
+description: >-
+  The `quarkus-websockets` and `quarkus-websockets-client` extensions moved to the Quarkiverse as
+  `io.quarkiverse.undertow-websockets:quarkus-undertow-websockets` and `quarkus-undertow-websockets-client`.
+  They are not managed by the Quarkus BOM anymore, their packages moved from `io.quarkus.websockets` to
+  `io.quarkiverse.undertow.websockets` and their configuration prefix from `quarkus.websocket` to
+  `quarkus.undertow-websockets`. `quarkus-websockets-next` is not affected.
+recipeList:
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: io.quarkus
+      oldArtifactId: quarkus-websockets
+      newGroupId: io.quarkiverse.undertow-websockets
+      newArtifactId: quarkus-undertow-websockets
+      newVersion: 1.0.0
+      overrideManagedVersion: true
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: io.quarkus
+      oldArtifactId: quarkus-websockets-deployment
+      newGroupId: io.quarkiverse.undertow-websockets
+      newArtifactId: quarkus-undertow-websockets-deployment
+      newVersion: 1.0.0
+      overrideManagedVersion: true
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: io.quarkus
+      oldArtifactId: quarkus-websockets-client
+      newGroupId: io.quarkiverse.undertow-websockets
+      newArtifactId: quarkus-undertow-websockets-client
+      newVersion: 1.0.0
+      overrideManagedVersion: true
+  - org.openrewrite.java.dependencies.ChangeDependency:
+      oldGroupId: io.quarkus
+      oldArtifactId: quarkus-websockets-client-deployment
+      newGroupId: io.quarkiverse.undertow-websockets
+      newArtifactId: quarkus-undertow-websockets-client-deployment
+      newVersion: 1.0.0
+      overrideManagedVersion: true
+  # io.quarkus.websockets only contains this class: a type change avoids touching the package itself,
+  # which is the parent of io.quarkus.websockets.next
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.quarkus.websockets.BearerTokenClientEndpointConfigurator
+      newFullyQualifiedTypeName: io.quarkiverse.undertow.websockets.BearerTokenClientEndpointConfigurator
+  # not recursive on purpose
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: io.quarkus.websockets.client.runtime
+      newPackageName: io.quarkiverse.undertow.websockets.client.runtime
+      recursive: false
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: io.quarkus.websockets.client.deployment
+      newPackageName: io.quarkiverse.undertow.websockets.client.deployment
+      recursive: false
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: io.quarkus.websockets.runtime
+      newPackageName: io.quarkiverse.undertow.websockets.runtime
+      recursive: false
+  - org.openrewrite.java.ChangePackage:
+      oldPackageName: io.quarkus.websockets.deployment
+      newPackageName: io.quarkiverse.undertow.websockets.deployment
+      recursive: false
+  - org.openrewrite.quarkus.ChangeQuarkusPropertyKey:
+      oldPropertyKey: quarkus\.websocket\.max-frame-size
+      newPropertyKey: quarkus.undertow-websockets.max-frame-size
+  - org.openrewrite.quarkus.ChangeQuarkusPropertyKey:
+      oldPropertyKey: quarkus\.websocket\.dispatch-to-worker
+      newPropertyKey: quarkus.undertow-websockets.dispatch-to-worker
