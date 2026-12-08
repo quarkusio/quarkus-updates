@@ -1,0 +1,10 @@
+#####
+# quarkus-langfuse moved to quarkus-ai-telemetry-langfuse (new coordinates, config prefix and packages).
+# https://docs.quarkiverse.io/quarkus-ai-telemetry/dev/langfuse/migrating-from-quarkus-langfuse.html
+#####
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.langfuse.langfuse011.MigrateToQuarkusAiTelemetry
+displayName: Migrate quarkus-langfuse to quarkus-ai-telemetry-langfuse
+description: Moves io.quarkiverse.langfuse:quarkus-langfuse to io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse.
+recipeList:
+  - io.quarkiverse.aitelemetry.migration.MigrateFromQuarkusLangfuse

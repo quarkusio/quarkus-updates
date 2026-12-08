@@ -168,6 +168,12 @@
 
 
         <dependency>
+            <groupId>io.quarkiverse.aitelemetry</groupId>
+            <artifactId>quarkus-ai-telemetry-migration</artifactId>
+            <version>0.11.0</version>
+        </dependency>
+
+        <dependency>
             <groupId>org.apache.camel.upgrade</groupId>
             <artifactId>camel-upgrade-recipes</artifactId>
             <version>${camel-upgrade-recipes.version}</version>
