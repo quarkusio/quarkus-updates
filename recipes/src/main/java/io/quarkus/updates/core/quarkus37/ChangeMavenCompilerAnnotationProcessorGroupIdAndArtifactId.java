@@ -6,12 +6,12 @@ import java.util.Collections;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Option;
 import org.openrewrite.Recipe;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.Validated;
-import org.openrewrite.internal.lang.Nullable;
 import org.openrewrite.maven.MavenDownloadingException;
 import org.openrewrite.maven.MavenVisitor;
 import org.openrewrite.maven.table.MavenMetadataFailures;
@@ -94,12 +94,10 @@ public class ChangeMavenCompilerAnnotationProcessorGroupIdAndArtifactId extends 
     public TreeVisitor<?, ExecutionContext> getVisitor() {
 
         return new MavenVisitor<ExecutionContext>() {
-            @Nullable
-            final VersionComparator versionComparator = newVersion != null
+            final @Nullable VersionComparator versionComparator = newVersion != null
                     ? Semver.validate(newVersion, versionPattern).getValue()
                     : null;
-            @Nullable
-            private Collection<String> availableVersions;
+            private @Nullable Collection<String> availableVersions;
 
             @Override
             public Xml visitTag(Xml.Tag tag, ExecutionContext ctx) {

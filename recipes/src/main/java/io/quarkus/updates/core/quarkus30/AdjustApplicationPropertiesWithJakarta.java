@@ -2,9 +2,9 @@ package io.quarkus.updates.core.quarkus30;
 
 import lombok.EqualsAndHashCode;
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.*;
 import org.openrewrite.internal.StringUtils;
-import org.openrewrite.internal.lang.Nullable;
 import org.openrewrite.properties.PropertiesVisitor;
 import org.openrewrite.properties.tree.Properties;
 
@@ -182,8 +182,8 @@ public class AdjustApplicationPropertiesWithJakarta extends Recipe {
             return super.visitEntry(entry, p);
         }
 
-        @Nullable // returns null if value should not change
-        private Properties.Value updateValue(Properties.Value value) {
+        // returns null if value should not change
+        private Properties.@Nullable Value updateValue(Properties.Value value) {
             String oldValue = value.getText();
 
             if (StringUtils.isNullOrEmpty(oldValue)) {
