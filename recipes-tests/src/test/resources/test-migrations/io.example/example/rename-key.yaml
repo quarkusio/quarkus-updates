@@ -1,0 +1,24 @@
+# The first recipe is the entry point of the migration: it is the only one that is applied
+type: specs.openrewrite.org/v1beta/recipe
+name: io.example.migration.RenameKey
+displayName: Rename a key
+description: >-
+  Renames a configuration key.
+recipeList:
+  - io.example.migration.RenameKeyHelper
+---
+# Referenced by the entry point
+type: specs.openrewrite.org/v1beta/recipe
+name: io.example.migration.RenameKeyHelper
+recipeList:
+  - org.openrewrite.properties.ChangePropertyKey:
+      oldPropertyKey: example.old
+      newPropertyKey: example.new
+---
+# Not referenced by the entry point, so not part of the migration
+type: specs.openrewrite.org/v1beta/recipe
+name: io.example.migration.NotPartOfTheMigration
+recipeList:
+  - org.openrewrite.properties.ChangePropertyKey:
+      oldPropertyKey: other.old
+      newPropertyKey: other.new
