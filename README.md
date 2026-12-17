@@ -15,6 +15,8 @@ recipes/
     quarkus-updates/
       core/                    # Core Quarkus recipes
       {groupId}/{artifactId}/  # Extension-specific recipes
+    quarkus-migrations/
+      {groupId}/{artifactId}/  # Optional migrations, only applied when explicitly requested
 recipes-tests/
   src/test/java/               # Unit and integration tests
 ```
@@ -53,6 +55,13 @@ Recipes applied for a project in version 3.6.0.Final updating to 3.31.0.Final (`
 
 Recipes applied for a project in version 3.9.0.Final updating to 3.25.0.Final (`currentVersion=3.9`, `targetVersion=3.25`):
 - 3.24.alpha1.yaml
+
+### Optional migrations
+
+Some changes are not needed to run a newer Quarkus version, and users decide if and when they apply them.
+They are not recipes selected by version: they are optional migrations, in `quarkus-migrations/`, that are never applied
+by a regular update. Users list them with `quarkus update --list-migrations` and apply them with
+`quarkus update --migration <id>`. See [Contributing](./CONTRIBUTING.md#writing-an-optional-migration) for details.
 
 ## Contributing
 

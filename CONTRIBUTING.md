@@ -243,6 +243,98 @@ See the Apache Camel Quarkus extension for an example of this pattern:
 - Recipe YAML files in `recipes/src/main/resources/quarkus-updates/org.apache.camel.quarkus/camel-quarkus/`
 - Tests in `recipes-tests/src/test/java/io/quarkus/updates/camel/`
 
+## Writing an optional migration
+
+Recipes in `quarkus-updates/` are applied automatically by `quarkus update` whenever a project crosses their version.
+Some changes should not work that way: moving to an alternative API, for instance, is not needed to run a newer
+version of Quarkus, and users must be able to decide when (and if) they do it.
+These are **optional migrations**: they are never applied by a regular update, only when the user asks for them:
+
+```
+quarkus update --list-migrations      # lists the migrations relevant to the project
+quarkus update --migration <id>       # applies one (or several, comma-separated)
+```
+
+Migrations don't update any version of the project, and can't be combined with a target Quarkus version.
+They are available with `quarkus update`, as well as the `quarkus:update` Maven goal (`-Dmigration=<id>`,
+`-DlistMigrations`) and the `quarkusUpdate` Gradle task (`--migration=<id>`, `--listMigrations`), of a Quarkus version
+that supports them.
+
+### Layout
+
+A migration is a single YAML file in `recipes/src/main/resources/quarkus-migrations/{groupId}/{artifactId}/{id}.yaml`:
+
+```
+recipes/src/main/resources/quarkus-migrations/
+  io.quarkus/
+    quarkus-hibernate-orm-panache/
+      my-migration.yaml
+```
+
+- The file name, without its extension, is the **id** of the migration that users type. Ids are unique across all the
+  migrations, and should be descriptive and stable.
+- The directory works like it does for extension recipes: the migration is only relevant, and only listed, for
+  projects that have a dependency with that `groupId` and an `artifactId` starting with the given one. One migration
+  file lives in a single directory. If it applies to several dependencies, choose the one that identifies the migration
+  best, or write one migration per dependency.
+- It must be in `quarkus-migrations/`, never in `quarkus-updates/`: the tooling applies everything it finds there
+  based on versions, and versions don't apply to migrations. Older tooling would apply a misplaced migration to every
+  project during the next update.
+- Unlike in `quarkus-updates/`, the file name does not start with a version.
+
+### Content
+
+The file uses the same format as the other recipes, with one difference: **the first recipe of the file is the entry
+point of the migration, and the only one that is applied**. The other recipes of the file are only definitions that the
+entry point can reference, for instance to split a large migration in steps. A recipe of the file that nothing
+references is never applied.
+
+```yaml
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.migrations.MyMigration
+displayName: Migrate to the new API
+description: >-
+  Changes the parent type of the entities and the calls to the old API.
+recipeList:
+  - io.quarkus.updates.migrations.MyMigrationEntities
+  - io.quarkus.updates.migrations.MyMigrationCalls
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quarkus.updates.migrations.MyMigrationEntities
+recipeList:
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: com.example.Old
+      newFullyQualifiedTypeName: com.example.New
+```
+
+The `displayName` and `description` of the entry point are shown to users by `--list-migrations`. OpenRewrite
+requires the description to end with a period. Use `>-` for multi-line descriptions, as `>` keeps a trailing newline.
+
+Custom Java recipes go in `recipes/src/main/java/io/quarkus/updates/migrations/`.
+
+Because migrations are applied on demand to a project that is already up to date, they must not assume a
+particular update path. Use preconditions to only touch what applies, and make them safe to run twice.
+
+### Testing
+
+Use `MigrationTestUtil.recipe(spec, path)` rather than `CoreTestUtil`: it loads only the entry point, like the
+tooling does, so the test does not apply recipes that the real migration would not.
+
+```java
+class MyMigrationTest implements RewriteTest {
+
+    @Override
+    public void defaults(RecipeSpec spec) {
+        MigrationTestUtil.recipe(spec, Path.of("quarkus-migrations", "io.quarkus",
+                "quarkus-hibernate-orm-panache", "my-migration.yaml"));
+    }
+    ...
+}
+```
+
+`MigrationsTest` checks the layout and metadata (location, unique ids, `displayName`, `description`) of every
+migration automatically.
+
 ## Testing your changes against a real project
 
 If you want to test your changes on a real application:
