@@ -16,6 +16,7 @@
 
 #####
 # Rules coming from https://camel.apache.org/manual/camel-4x-upgrade-guide-4_23.html
+# Rules coming from https://camel.apache.org/manual/camel-4x-upgrade-guide-4_24.html
 #####
 
 #####
@@ -23,9 +24,10 @@
 #####
 ---
 type: specs.openrewrite.org/v1beta/recipe
-name: io.quarkus.updates.camel.camel423.CamelQuarkusMigrationRecipe
-displayName: Migrates `camel 4.22` application to `camel 4.23`
-description: Migrates `camel 4.22` Quarkus application to `camel 4.23`.
+name: io.quarkus.updates.camel.camel424.CamelQuarkusMigrationRecipe
+displayName: Migrates `camel 4.22` application to `camel 4.24`
+description: Migrates `camel 4.22` Quarkus application to `camel 4.24`.
 recipeList:
   # use the recipe from camel upgrade recipes project
   - org.apache.camel.upgrade.camel423.CamelMigrationRecipe
+  - org.apache.camel.upgrade.camel424.CamelMigrationRecipe
