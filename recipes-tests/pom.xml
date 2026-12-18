@@ -45,6 +45,8 @@
         <test.camel-quarkus-3-31.camel-version>4.17.0</test.camel-quarkus-3-31.camel-version>
         <test.camel-quarkus-3-33.camel-version>4.18.0</test.camel-quarkus-3-33.camel-version>
         <test.camel-quarkus-3-39.camel-version>4.22.0</test.camel-quarkus-3-39.camel-version>
+        <!-- no Camel Quarkus release uses Camel 4.23 (Camel Quarkus 4.0 is on 4.24): its jars are the starting point of the 4.24 recipe tests -->
+        <test.camel-4-23.camel-version>4.23.0</test.camel-4-23.camel-version>
 
         <test.camel-tahu-version>1.0.18</test.camel-tahu-version>
     </properties>
@@ -722,6 +724,110 @@
                                     <groupId>com.bazaarvoice.jolt</groupId>
                                     <artifactId>jolt-core</artifactId>
                                     <version>0.1.8</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+
+                                <!-- RedisAggregationRepository and NettyPayloadHelper for the typed flag tests (4.18.6) -->
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-redis</artifactId>
+                                    <version>${test.camel-quarkus-3-33.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-netty</artifactId>
+                                    <version>${test.camel-quarkus-3-33.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+
+                                <!-- PubNubConstants.CHANNEL for the set-only header rename tests (4.18.6, 4.22.3) -->
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-pubnub</artifactId>
+                                    <version>${test.camel-quarkus-3-39.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+
+                                <!-- camel-core-model at the version CamelUpdate49Test asks for: the jar lookup compares names as strings, so without it the 4.8 request gets camel-core-model-4.23.0 -->
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-core-model</artifactId>
+                                    <version>${test.camel-quarkus-3-15.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+
+                                <!-- 4.23 APIs renamed or removed in 4.24 (toon, diagram, smn, minio, typesafe-ai, bedrock, semantic, jacksonxml, ibm-cos, Endpoint DSL builders) -->
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-core-model</artifactId>
+                                    <version>${test.camel-4-23.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-endpointdsl</artifactId>
+                                    <version>${test.camel-4-23.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-toon</artifactId>
+                                    <version>${test.camel-4-23.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-ibm-cos</artifactId>
+                                    <version>${test.camel-4-23.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-diagram</artifactId>
+                                    <version>${test.camel-4-23.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-huaweicloud-smn</artifactId>
+                                    <version>${test.camel-4-23.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-minio</artifactId>
+                                    <version>${test.camel-4-23.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-typesafe-ai</artifactId>
+                                    <version>${test.camel-4-23.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-aws-bedrock</artifactId>
+                                    <version>${test.camel-4-23.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-semantic</artifactId>
+                                    <version>${test.camel-4-23.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-jacksonxml</artifactId>
+                                    <version>${test.camel-4-23.camel-version}</version>
+                                    <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.apache.camel</groupId>
+                                    <artifactId>camel-jackson3xml</artifactId>
+                                    <version>${test.camel-4-23.camel-version}</version>
                                     <outputDirectory>${rewrite-tmp-classpath}</outputDirectory>
                                 </artifactItem>
 
